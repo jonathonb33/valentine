@@ -1,0 +1,558 @@
+<!--
+  Valentine page (single-file)
+  Save as valentine.html next to IMG_1500.JPG
+
+  Swap the image by replacing ./IMG_1500.JPG if needed.
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Will you be my Valentine?</title>
+  <style>
+    :root{
+      --bg:#fff7f8;
+      --card:#ffffff;
+      --accent:#ff6b81;
+      --muted:#999;
+      --shadow: 0 8px 30px rgba(19,19,24,0.08);
+      --radius:18px;
+      --btn-radius:14px;
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #fff7f8 0%, #fffaf5 100%);
+      color:#222;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    /* hearts confetti */
+    .confetti{
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      overflow:hidden;
+      z-index:0;
+    }
+    .heart{
+      position:absolute;
+      width:18px;
+      height:18px;
+      transform-origin:center;
+      opacity:0.95;
+      will-change: transform, top, left;
+      animation: floatUp linear infinite;
+    }
+    .heart svg{ width:100%; height:100%; display:block; }
+
+    @keyframes floatUp{
+      from { transform: translateY(20vh) scale(0.85) rotate(0deg); opacity:0; }
+      10% { opacity:1; }
+      to   { transform: translateY(-10vh) scale(1.2) rotate(200deg); opacity:0; }
+    }
+
+    /* card layout */
+    .wrap{
+      min-height:100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:28px;
+      position:relative;
+      z-index:1;
+    }
+
+    .card{
+      width:100%;
+      max-width:720px;
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:26px;
+      text-align:center;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .photo{
+      width:100%;
+      max-width:420px;
+      height:auto;
+      margin:0 auto 18px;
+      border-radius:14px;
+      overflow:hidden;
+      border:6px solid rgba(255,255,255,0.8);
+      box-shadow:0 6px 18px rgba(31,31,31,0.06);
+    }
+    .photo img{
+      display:block;
+      width:100%;
+      height:auto;
+      object-fit:cover;
+    }
+
+    h1{
+      margin:6px 0 6px;
+      font-size:1.9rem;
+      letter-spacing:-0.6px;
+      color:#2b2b2b;
+    }
+    p.lead{
+      margin:0 0 16px;
+      color:var(--muted);
+      font-size:0.98rem;
+    }
+
+    .buttons{
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      align-items:center;
+      margin-top:8px;
+      flex-wrap:wrap;
+      position:relative; /* movement bounds */
+      padding:14px;
+    }
+
+    .btn{
+      -webkit-tap-highlight-color: transparent;
+      border:0;
+      padding:12px 20px;
+      border-radius:var(--btn-radius);
+      cursor:pointer;
+      font-size:1rem;
+      font-weight:600;
+      min-width:120px;
+      transition: transform 150ms ease, box-shadow 150ms ease;
+      box-shadow:0 6px 18px rgba(18,18,18,0.05);
+    }
+    .btn:focus{ outline:3px solid rgba(255,107,129,0.18); transform:translateY(-2px); }
+
+    .yes{
+      background:linear-gradient(180deg,var(--accent), #ff4d6d);
+      color:white;
+      box-shadow: 0 8px 24px rgba(255,107,129,0.16);
+    }
+    .yes:hover{ transform: translateY(-3px) scale(1.02); }
+
+    .no{
+      background:#f0f0f0;
+      color:#444;
+      position:absolute;
+      left:calc(50% + 140px);
+      top:0;
+      transform:translate(-50%,0);
+      transition: left 250ms ease, top 250ms ease;
+      min-width:128px;
+    }
+
+    /* footer mascots */
+    .mascots{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:center;
+      margin-top:18px;
+      color:var(--muted);
+      font-size:0.95rem;
+    }
+    .mascots .caption{margin-left:8px;}
+
+    /* modal */
+    .modal-backdrop{
+      position:fixed;
+      inset:0;
+      background:rgba(10,10,10,0.35);
+      display:none;
+      align-items:center;
+      justify-content:center;
+      z-index:30;
+    }
+    .modal{
+      background:white;
+      padding:18px;
+      border-radius:14px;
+      max-width:420px;
+      width:90%;
+      text-align:center;
+      box-shadow:var(--shadow);
+    }
+    .modal h2{ margin:0 0 8px; }
+    .modal p{ color:var(--muted); margin:0 0 12px; }
+    .close-modal{
+      background:transparent;
+      border:0;
+      color:var(--accent);
+      font-weight:700;
+      padding:8px 12px;
+      cursor:pointer;
+      border-radius:10px;
+    }
+
+    /* accessible hidden link for people who prefer not to interact */
+    .sr-only{
+      position:absolute;
+      left:-9999px;
+      top:auto;
+      width:1px;height:1px;overflow:hidden;
+    }
+
+    /* responsive */
+    @media (max-width:560px){
+      .card{ padding:18px; }
+      .buttons{ padding:6px; }
+      .no{ position:static; transform:none; min-width:140px; }
+      .buttons{ gap:10px; flex-direction:column; }
+    }
+
+    /* reduced motion */
+    @media (prefers-reduced-motion: reduce){
+      .heart{ animation: none !important; opacity:0.9; transform: none !important; }
+      .btn{ transition:none !important; }
+      .no{ transition:none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="confetti" aria-hidden="true">
+    <!-- a handful of hearts placed via inline style to add variety -->
+    <span class="heart" style="left:6%; top:60%; animation-duration:7s; transform: rotate(10deg);">
+      <svg viewBox="0 0 24 24" fill="#FF6B81" aria-hidden="true"><path d="M12 21s-7-4.35-9.2-6.35C-0.03 12.2 2 7 6 7c2 0 3 2 3 2s1-2 3-2c4 0 6.03 5.2 3.2 7.65C19 16.65 12 21 12 21z"/></svg>
+    </span>
+    <span class="heart" style="left:86%; top:80%; animation-duration:9s; animation-delay:0.8s;">
+      <svg viewBox="0 0 24 24" fill="#FFD1DC" aria-hidden="true"><path d="M12 21s-7-4.35-9.2-6.35C-0.03 12.2 2 7 6 7c2 0 3 2 3 2s1-2 3-2c4 0 6.03 5.2 3.2 7.65C19 16.65 12 21 12 21z"/></svg>
+    </span>
+    <span class="heart" style="left:40%; top:88%; animation-duration:8s; animation-delay:0.3s;">
+      <svg viewBox="0 0 24 24" fill="#FFD1DC" aria-hidden="true"><path d="M12 21s-7-4.35-9.2-6.35C-0.03 12.2 2 7 6 7c2 0 3 2 3 2s1-2 3-2c4 0 6.03 5.2 3.2 7.65C19 16.65 12 21 12 21z"/></svg>
+    </span>
+    <span class="heart" style="left:18%; top:75%; animation-duration:10s; animation-delay:1.3s;">
+      <svg viewBox="0 0 24 24" fill="#FF9FB1" aria-hidden="true"><path d="M12 21s-7-4.35-9.2-6.35C-0.03 12.2 2 7 6 7c2 0 3 2 3 2s1-2 3-2c4 0 6.03 5.2 3.2 7.65C19 16.65 12 21 12 21z"/></svg>
+    </span>
+  </div>
+
+  <main class="wrap" role="main">
+    <section class="card" aria-labelledby="qTitle">
+      <div class="photo" aria-hidden="false">
+        <!-- update path if you rename image -->
+        <img src="./IMG_1500.JPG" alt="Photo of us smiling in front of a decorated tree." />
+      </div>
+
+      <h1 id="qTitle">Will you be my Valentine?</h1>
+      <p class="lead">I made this little page just for you — pick an answer. 💌</p>
+
+      <div class="buttons" id="buttonArea" aria-hidden="false">
+        <button class="btn yes" id="yesBtn" aria-label="Yes, I will be your valentine">Yes! 💖</button>
+
+        <!-- the No button is positioned absolutely within .buttons on wide screens -->
+        <button class="btn no" id="noBtn" aria-label="No, I will not be your valentine">No 😅</button>
+      </div>
+
+      <div class="mascots" aria-hidden="false">
+        <!-- simple inline SVG mascots -->
+        <div aria-hidden="false" style="display:flex;align-items:center;gap:8px;">
+          <!-- doodle (you) -->
+          <svg width="58" height="46" viewBox="0 0 64 50" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- stylized doodle face -->
+            <g fill="none" fill-rule="evenodd">
+              <ellipse cx="26" cy="28" rx="20" ry="14" fill="#F7D9C4"/>
+              <circle cx="20" cy="24" r="3" fill="#3a2b23"/>
+              <circle cx="32" cy="24" r="3" fill="#3a2b23"/>
+              <path d="M15 34c5 4 14 4 20 0" stroke="#3a2b23" stroke-width="2" stroke-linecap="round"/>
+              <path d="M6 18c4-6 10-8 18-8s12 6 16 10" stroke="#D9B89A" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          </svg>
+
+          <!-- duck (her) -->
+          <svg width="58" height="46" viewBox="0 0 64 50" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <g fill="none" fill-rule="evenodd">
+              <ellipse cx="34" cy="28" rx="16" ry="12" fill="#FFF08A"/>
+              <circle cx="28" cy="24" r="2.5" fill="#3a2b23"/>
+              <path d="M40 32c4 2 8 2 10 0" stroke="#F5B03E" stroke-width="2" stroke-linecap="round"/>
+              <path d="M44 22c4-2 6-6 4-8-2-2-6 0-8 1" stroke="#F5B03E" stroke-width="2" stroke-linecap="round"/>
+            </g>
+          </svg>
+
+          <div class="caption" style="margin-left:6px;">(me = doodle 🐶, you = duck 🦆)</div>
+        </div>
+      </div>
+
+      <!-- accessible fallback link for screen readers/keyboard-only users -->
+      <a href="#" class="sr-only" id="srNoLink">If you prefer not to choose, press this to leave a private note.</a>
+    </section>
+  </main>
+
+  <!-- modal -->
+  <div class="modal-backdrop" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal" role="document">
+      <h2 id="modalTitle">Yay!</h2>
+      <p id="modalText">You just made my day — I’m so happy 💕</p>
+      <button class="close-modal" id="closeModal">Close</button>
+    </div>
+  </div>
+
+  <script>
+    /* ====== Configuration ====== */
+    const NO_PROXIMITY_PX = 90;   // distance threshold to trigger dodge (desktop)
+    const DODGE_TRANSITION_MS = 240;
+    const MOBILE_MAX_TOUCH_ATTEMPTS = 5;
+
+    /* ====== Elements ====== */
+    const buttonArea = document.getElementById('buttonArea');
+    const yesBtn = document.getElementById('yesBtn');
+    const noBtn = document.getElementById('noBtn');
+    const modal = document.getElementById('modal');
+    const closeModal = document.getElementById('closeModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalText = document.getElementById('modalText');
+
+    /* state */
+    let dodgeEnabled = true;
+    let touchAttempts = 0;
+
+    /* ensure positioning context for no button on wide screens */
+    function ensureNoInitialPosition(){
+      // place the no button near the right middle of the buttons area by default
+      noBtn.style.position = window.innerWidth > 560 ? 'absolute' : 'static';
+      if (noBtn.style.position === 'absolute' && !noBtn.style.left){
+        // center-right initial
+        noBtn.style.left = '68%';
+        noBtn.style.top = '10px';
+      } else if (noBtn.style.position === 'static'){
+        noBtn.style.left = '';
+        noBtn.style.top = '';
+      }
+    }
+    ensureNoInitialPosition();
+    window.addEventListener('resize', ensureNoInitialPosition);
+
+    /* Helper: button bounds constrained to buttonArea */
+    function getBoundsForButtonPlacement(btn){
+      const areaRect = buttonArea.getBoundingClientRect();
+      const btnRect = btn.getBoundingClientRect();
+      const padding = 8; // keep small padding
+      return {
+        minX: areaRect.left + padding,
+        minY: areaRect.top + padding,
+        maxX: areaRect.right - btnRect.width - padding,
+        maxY: areaRect.bottom - btnRect.height - padding,
+        areaRect,
+        btnRect
+      };
+    }
+
+    /* Move No button to a random legal position within the area */
+    function moveNoButtonRandomly(event){
+      if (!dodgeEnabled) return;
+      // don't dodge if noBtn is keyboard-focused (accessibility)
+      if (document.activeElement === noBtn) return;
+
+      // only dodge for pointer mouse events; touch handled elsewhere
+      if (event && event.pointerType && event.pointerType !== 'mouse') return;
+
+      const {minX, minY, maxX, maxY, areaRect, btnRect} = getBoundsForButtonPlacement(noBtn);
+      // if area too small, don't move
+      if (maxX < minX || maxY < minY) return;
+
+      const randX = Math.floor(Math.random() * (maxX - minX + 1)) + minX;
+      const randY = Math.floor(Math.random() * (maxY - minY + 1)) + minY;
+
+      // convert to relative positions inside the parent (buttonArea)
+      const parentRect = buttonArea.getBoundingClientRect();
+      const relX = randX - parentRect.left;
+      const relY = randY - parentRect.top;
+
+      // apply with a small margin from edges
+      noBtn.style.transition = `left ${DODGE_TRANSITION_MS}ms ease, top ${DODGE_TRANSITION_MS}ms ease`;
+      noBtn.style.left = Math.max(6, Math.min(relX, parentRect.width - btnRect.width - 6)) + 'px';
+      noBtn.style.top  = Math.max(6, Math.min(relY, parentRect.height - btnRect.height - 6)) + 'px';
+    }
+
+    /* pointermove: detect proximity */
+    function onPointerMove(e){
+      if (!dodgeEnabled) return;
+      if (e.pointerType !== 'mouse') return; // only for mouse
+      if (document.activeElement === noBtn) return; // keyboard focused, skip dodge
+
+      // get no button center
+      const nb = noBtn.getBoundingClientRect();
+      const nbCenterX = nb.left + nb.width/2;
+      const nbCenterY = nb.top + nb.height/2;
+      const dx = e.clientX - nbCenterX;
+      const dy = e.clientY - nbCenterY;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+
+      if (dist < NO_PROXIMITY_PX){
+        // dodge: move to new location
+        moveNoButtonRandomly(e);
+      }
+    }
+
+    /* Touch behavior (mobile): first tap slides away; after many attempts show fallback message */
+    function onNoPointerDown(e){
+      // if it's keyboard focus (enter), let it proceed
+      if (e.pointerType === 'keyboard') return;
+      if (e.pointerType === 'touch' || e.pointerType === 'pen'){
+        e.preventDefault();
+        touchAttempts++;
+        if (touchAttempts >= MOBILE_MAX_TOUCH_ATTEMPTS){
+          dodgeEnabled = false;
+          showModal('Okay, you win!', "I see you're persistent — can we compromise with a coffee date instead? 😉");
+          return;
+        }
+        // slide the button diagonally away smoothly (but keep visible)
+        slideNoAway();
+      }
+      // if mouse click (desktop) and the user somehow clicks it: allow click (or maybe move)
+    }
+
+    function slideNoAway(){
+      const {minX, minY, maxX, maxY, areaRect, btnRect} = getBoundsForButtonPlacement(noBtn);
+      // choose an escape direction away from center
+      const parentRect = buttonArea.getBoundingClientRect();
+      // calculate current left/top numeric
+      const curLeft = parseFloat(getComputedStyle(noBtn).left || 0);
+      const curTop = parseFloat(getComputedStyle(noBtn).top || 0);
+
+      // attempt to move away by an offset
+      const OFFSET = Math.min(120, parentRect.width / 2);
+      const tryLeft = Math.max(6, Math.min(curLeft + OFFSET, parentRect.width - btnRect.width - 6));
+      const tryTop  = Math.max(6, Math.min(curTop - 40, parentRect.height - btnRect.height - 6));
+
+      noBtn.style.transition = `left ${DODGE_TRANSITION_MS}ms ease, top ${DODGE_TRANSITION_MS}ms ease`;
+      noBtn.style.left = tryLeft + 'px';
+      noBtn.style.top  = tryTop  + 'px';
+    }
+
+    /* Yes click */
+    yesBtn.addEventListener('click', () => {
+      showModal('Yay!', "You just made my day — I'm so happy 💕");
+      // small celebration: create a few temporary hearts near the yes button
+      for (let i=0;i<6;i++){
+        spawnTransientHeart(yesBtn);
+      }
+    });
+
+    /* Allow keyboard activation for both buttons (Enter/Space) */
+    function keyActivate(e){
+      if ((e.key === 'Enter' || e.key === ' ') && (document.activeElement === yesBtn || document.activeElement === noBtn)){
+        e.preventDefault();
+        document.activeElement.click();
+      }
+    }
+    document.addEventListener('keydown', keyActivate);
+
+    /* If user actually clicks No (keyboard or patient desktop), accept it but show playful modal */
+    noBtn.addEventListener('click', (e) => {
+      if (!dodgeEnabled || document.activeElement === noBtn) {
+        // user reached it intentionally
+        showModal('Oh!', "Okay... I appreciate your honesty. Want to grab coffee sometime? ☕");
+      }
+    });
+
+    noBtn.addEventListener('pointerdown', onNoPointerDown);
+
+    /* pointermove on the card area to trigger dodge */
+    document.addEventListener('pointermove', onPointerMove);
+
+    /* modal handling */
+    function showModal(title, text){
+      modalTitle.textContent = title;
+      modalText.textContent = text;
+      modal.style.display = 'flex';
+      modal.setAttribute('aria-hidden','false');
+      // trap focus on close button
+      closeModal.focus();
+      // small doodle celebration (optional)
+    }
+    function closeAndHideModal(){
+      modal.style.display = 'none';
+      modal.setAttribute('aria-hidden','true');
+      yesBtn.focus();
+    }
+    closeModal.addEventListener('click', closeAndHideModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeAndHideModal();
+    });
+
+    /* spawn small heart near element (visual celebration) */
+    function spawnTransientHeart(el){
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const r = el.getBoundingClientRect();
+      const heart = document.createElement('span');
+      heart.className = 'heart';
+      const color = ['#FF6B81','#FFD1DC','#FF9FB1'][Math.floor(Math.random()*3)];
+      heart.innerHTML = `<svg viewBox="0 0 24 24" fill="${color}" aria-hidden="true"><path d="M12 21s-7-4.35-9.2-6.35C-0.03 12.2 2 7 6 7c2 0 3 2 3 2s1-2 3-2c4 0 6.03 5.2 3.2 7.65C19 16.65 12 21 12 21z"/></svg>`;
+      document.body.appendChild(heart);
+      // position it around the element
+      const startLeft = Math.max(6, Math.min(window.innerWidth-30, r.left + (Math.random()*r.width)));
+      const startTop = Math.max(6, Math.min(window.innerHeight-30, r.top + (Math.random()*r.height)));
+      heart.style.left = startLeft + 'px';
+      heart.style.top = startTop + 'px';
+      heart.style.animationDuration = (4 + Math.random()*3) + 's';
+      setTimeout(()=> heart.remove(), 5200);
+    }
+
+    /* spawn a few random hearts initially for ambiance */
+    (function seedAmbianceHearts(){
+      // additional hearts already present in HTML, but add 2 transient ones
+      setTimeout(()=> spawnTransientHeart(yesBtn), 700);
+      setTimeout(()=> spawnTransientHeart(noBtn), 1100);
+    })();
+
+    /* small accessibility helper: if a keyboard-only user tabs to No, cancel dodge */
+    noBtn.addEventListener('focus', () => {
+      // temporarily disable dodge while keyboard user intends to interact
+      dodgeEnabled = false;
+    });
+    noBtn.addEventListener('blur', () => {
+      // re-enable dodge after blur if not permanently disabled
+      if (touchAttempts < MOBILE_MAX_TOUCH_ATTEMPTS) dodgeEnabled = true;
+    });
+
+    /* handle case where mouse is used but user wants to reach No by clicking repeatedly:
+       we keep moving but allow eventual access if they tab and click via keyboard. */
+
+    /* On load, attempt to set safe initial coordinates for no button */
+    window.addEventListener('load', () => {
+      ensureNoInitialPosition();
+      // small layout tweak when JS ready: ensure absolute placement computed
+      setTimeout(()=> {
+        if (getComputedStyle(noBtn).position === 'absolute') {
+          // if left/top are percents, convert to px inside the area
+          const parentRect = buttonArea.getBoundingClientRect();
+          if (!noBtn.style.left.includes('px')) noBtn.style.left = (parentRect.width*0.68) + 'px';
+          if (!noBtn.style.top) noBtn.style.top = '8px';
+        }
+      }, 60);
+    });
+
+    /* Offer the hidden sr-only link behavior: it shows a private note modal */
+    document.getElementById('srNoLink').addEventListener('click', (e) => {
+      e.preventDefault();
+      showModal('Private note', "If you'd rather not pick here, send me a private message — no pressure ❤️");
+    });
+
+    /* Keep No button inside area if window resizes */
+    window.addEventListener('resize', () => {
+      // recalc and clamp
+      const parentRect = buttonArea.getBoundingClientRect();
+      const btnRect = noBtn.getBoundingClientRect();
+      const curLeft = parseFloat(getComputedStyle(noBtn).left || 0);
+      const curTop = parseFloat(getComputedStyle(noBtn).top || 0);
+      if (noBtn.style.position === 'absolute'){
+        const clampedLeft = Math.max(6, Math.min(curLeft, parentRect.width - btnRect.width - 6));
+        const clampedTop  = Math.max(6, Math.min(curTop, parentRect.height - btnRect.height - 6));
+        noBtn.style.left = clampedLeft + 'px';
+        noBtn.style.top  = clampedTop  + 'px';
+      }
+      ensureNoInitialPosition();
+    });
+
+  </script>
+</body>
+</html>
